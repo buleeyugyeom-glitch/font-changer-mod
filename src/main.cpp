@@ -4,6 +4,9 @@
 
 using namespace geode::prelude;
 
+// 황금 글씨를 다른 폰트로 바꿨을 때 입히는 색
+static constexpr ccColor3B GOLD_TINT { 255, 200, 40 };
+
 // true인 동안에는 폰트를 바꾸지 않음 (미리보기, Change text 버튼용)
 static bool s_keepFont = false;
 
@@ -27,13 +30,20 @@ class $modify(CCLabelBMFont) {
     bool initWithString(char const* str, char const* fnt, float width,
                         CCTextAlignment align, CCPoint offset) {
         std::string file = fnt ? fnt : "";
+        bool tint = false;
         if (!s_keepFont) {
             if (file == "bigFont.fnt") file = selectedFont(false);
-            else if (file == "goldFont.fnt") file = selectedFont(true);
+            else if (file == "goldFont.fnt") {
+                file = selectedFont(true);
+                tint = file != "goldFont.fnt";
+            }
         }
-        return CCLabelBMFont::initWithString(
+        if (!CCLabelBMFont::initWithString(
             str, fnt ? file.c_str() : nullptr, width, align, offset
-        );
+        )) return false;
+
+        if (tint) this->setColor(GOLD_TINT);
+        return true;
     }
 };
 
@@ -129,6 +139,7 @@ protected:
             auto label = rawLabel(name.c_str(), file.c_str());
             if (!label) continue;
             label->limitLabelWidth(240.f, .6f, .1f);
+            if (m_gold && file != "goldFont.fnt") label->setColor(GOLD_TINT);
             if (file == selectedFont(m_gold)) label->setColor({ 100, 255, 100 });
 
             auto button = CCMenuItemExt::createSpriteExtra(label, [file, gold = m_gold](CCMenuItemSpriteExtra*) {
