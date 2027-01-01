@@ -1,0 +1,9 @@
+{
+    "geode": "6.2.0",
+    "gd": { "win": "2.2091" },
+    "id": "llgalbitanggdll.font-changer",
+    "name": "Font Changer",
+    "version": "v1.0.0",
+    "developer": "llGalbitangGdll",
+    "description": "Change the Pusab font to another GD font."
+}
