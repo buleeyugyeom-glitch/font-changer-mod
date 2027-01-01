@@ -1,7 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/CCLabelBMFont.hpp>
-#include <Geode/ui/ScrollLayer.hpp>
 
 using namespace geode::prelude;
 
@@ -36,36 +35,68 @@ class $modify(CCLabelBMFont) {
 
 class FontPopup : public geode::Popup {
 protected:
+    static constexpr int PER_PAGE = 6;
+    std::vector<std::string> m_fonts;
+    std::vector<CCNode*> m_items;
+    CCLabelBMFont* m_pageLabel = nullptr;
+    int m_page = 0;
+
     bool init() {
         if (!Popup::init(340.f, 270.f)) return false;
         this->setTitle("Select Font");
 
-        std::vector<std::string> fonts = { "bigFont.fnt", "chatFont.fnt" };
+        m_fonts = { "bigFont.fnt", "chatFont.fnt" };
         for (int i = 1; i <= 59; i++) {
-            fonts.push_back(fmt::format("gjFont{:02}.fnt", i));
+            m_fonts.push_back(fmt::format("gjFont{:02}.fnt", i));
         }
 
-        CCSize view { 300.f, 200.f };
-        float row = 32.f;
-        float total = row * fonts.size();
+        m_pageLabel = rawLabel("1", "goldFont.fnt");
+        m_pageLabel->setScale(.5f);
+        m_pageLabel->setPosition({ 170.f, 18.f });
+        m_mainLayer->addChild(m_pageLabel);
 
-        auto scroll = ScrollLayer::create(view);
-        scroll->m_contentLayer->setContentSize({ view.width, total });
+        // 왼쪽/오른쪽 화살표
+        for (int dir : { -1, 1 }) {
+            auto spr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+            spr->setFlipX(dir > 0);
+            spr->setScale(.7f);
+            auto arrow = CCMenuItemExt::createSpriteExtra(spr, [this, dir](CCMenuItemSpriteExtra*) {
+                this->showPage(m_page + dir);
+            });
+            arrow->setPosition({ dir < 0 ? 20.f : 320.f, 128.f });
+            m_buttonMenu->addChild(arrow);
+        }
 
-        auto menu = CCMenu::create();
-        menu->setPosition({ 0.f, 0.f });
-        menu->setContentSize({ view.width, total });
-        scroll->m_contentLayer->addChild(menu);
+        // 지금 고른 폰트가 있는 페이지부터 보여줌
+        auto current = selectedFont();
+        int start = 0;
+        for (size_t i = 0; i < m_fonts.size(); i++) {
+            if (m_fonts[i] == current) start = static_cast<int>(i) / PER_PAGE;
+        }
+        this->showPage(start);
+        return true;
+    }
 
-        for (size_t i = 0; i < fonts.size(); i++) {
-            auto file = fonts[i];
+    void showPage(int page) {
+        int count = static_cast<int>(m_fonts.size());
+        int pages = (count + PER_PAGE - 1) / PER_PAGE;
+        m_page = (page + pages) % pages;
+
+        for (auto item : m_items) item->removeFromParent();
+        m_items.clear();
+
+        for (int row = 0; row < PER_PAGE; row++) {
+            int index = m_page * PER_PAGE + row;
+            if (index >= count) break;
+
+            auto file = m_fonts[index];
             auto name = file == "bigFont.fnt"
                 ? std::string("Pusab (Default)")
                 : fmt::format("{}  Abc 123", file.substr(0, file.size() - 4));
 
             auto label = rawLabel(name.c_str(), file.c_str());
             if (!label) continue;
-            label->limitLabelWidth(270.f, .6f, .1f);
+            label->limitLabelWidth(240.f, .6f, .1f);
             if (file == selectedFont()) label->setColor({ 100, 255, 100 });
 
             auto button = CCMenuItemExt::createSpriteExtra(label, [file](CCMenuItemSpriteExtra*) {
@@ -75,14 +106,12 @@ protected:
                     CCTransitionFade::create(.3f, MenuLayer::scene(false))
                 );
             });
-            button->setPosition({ view.width / 2, total - row * (i + .5f) });
-            menu->addChild(button);
+            button->setPosition({ 170.f, 212.f - row * 33.f });
+            m_buttonMenu->addChild(button);
+            m_items.push_back(button);
         }
 
-        scroll->setPosition({ 20.f, 20.f });
-        m_mainLayer->addChild(scroll);
-        scroll->scrollToTop();
-        return true;
+        m_pageLabel->setString(fmt::format("{} / {}", m_page + 1, pages).c_str());
     }
 
 public:
